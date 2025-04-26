@@ -1,0 +1,34 @@
+{
+  "fullScreen": { "enable": true, "zIndex": 0 },
+  "particles": {
+    "number": { "value": 40, "density": { "enable": true, "area": 800 } },
+    "color": { "value": "#a855f7" },
+    "shape": { "type": "circle" },
+    "opacity": { "value": 0.3 },
+    "size": { "value": 3, "random": true },
+    "move": {
+      "enable": true,
+      "speed": 1,
+      "direction": "none",
+      "outModes": { "default": "bounce" }
+    },
+    "links": {
+      "enable": true,
+      "distance": 150,
+      "color": "#a855f7",
+      "opacity": 0.2,
+      "width": 1
+    }
+  },
+  "interactivity": {
+    "events": {
+      "onHover": { "enable": true, "mode": "repulse" },
+      "onClick": { "enable": true, "mode": "push" }
+    },
+    "modes": {
+      "repulse": { "distance": 100 },
+      "push": { "quantity": 0 }
+    }
+  },
+  "detectRetina": true
+}

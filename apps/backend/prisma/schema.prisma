@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Interview {
+  id            String     @id @default(uuid())
+  createdAt     DateTime   @default(now())
+  candidate     String?
+  age           Int?
+  phone         String?
+  email         String?
+  messages      Json
+  summary       Json?
+  reviewed      Boolean    @default(false)
+  jobEntryId    String?
+  jobEntry      JobEntry? @relation(fields: [jobEntryId], references: [id])
+}
+
+
+model JobEntry {
+  id          String       @id @default(uuid())
+  createdAt   DateTime     @default(now())
+  name        String
+  slug        String       @unique
+  description String?
+  interviews  Interview[]
+}
