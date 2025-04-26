@@ -82,6 +82,17 @@ export class InterviewController {
     return this.interviewService.updateInterview(id, body);
   }
 
+  @Patch(':id/analyze-video')
+  async analyzeVideo(@Param('id') id: string) {
+    try {
+      const analysisSummary = await this.interviewService.analyzeVideo(id);
+      return { analysisSummary };
+    } catch (error) {
+      console.error('Error al analizar el video:', error);
+      throw new Error('No se pudo generar el análisis');
+    }
+  }
+
   @Patch(':id/review')
   async markAsReviewed(@Param('id') id: string) {
     return this.interviewService.markAsReviewed(id);
@@ -110,6 +121,7 @@ export class InterviewController {
   
     return { summary: generatedSummary };
   }
+  
   @Post('start')
   async startInterview(@Body() body: { jobEntryId: string }) {
     return this.interviewService.startInterview(body.jobEntryId);

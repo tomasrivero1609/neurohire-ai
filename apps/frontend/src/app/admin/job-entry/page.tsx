@@ -46,7 +46,7 @@ export default function AdminJobEntryPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast.error('El nombre del puesto es obligatorio');
-
+  
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/job-entry`, {
@@ -54,13 +54,17 @@ export default function AdminJobEntryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description }),
       });
-
+  
       if (!res.ok) throw new Error('Error creando el puesto');
-
+  
+      const newJobEntry = await res.json(); // Obtén el puesto recién creado
+  
+      // Actualiza el estado con el nuevo puesto creado
+      setJobEntries((prev) => [...prev, newJobEntry]);
+  
       toast.success('Puesto creado exitosamente');
       setName('');
       setDescription('');
-      router.refresh();
     } catch (err) {
       toast.error('Error al crear el puesto');
     } finally {
@@ -143,9 +147,11 @@ export default function AdminJobEntryPage() {
                     <Link
                       href={`/chat/${job.slug}`}
                       className="text-sm text-purple-400 hover:underline flex items-center gap-1"
+                      target="_blank" // Añadido para abrir en nueva pestaña
                     >
                       <Info className="w-4 h-4" /> Ver Chat
                     </Link>
+
                   </div>
                   <button
                     onClick={() => {

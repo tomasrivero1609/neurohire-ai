@@ -1,11 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { OpenAI } from 'openai';
 import { PrismaClient } from '@prisma/client';
+import { createReadStream } from 'fs';
+import { join } from 'path';
+import { exec } from 'child_process';
+import { promisify } from 'util';
+
 import * as dotenv from 'dotenv';
 import { ChatCompletionMessageParam } from 'openai/resources/chat';
 
 dotenv.config();
-
+const execPromise = promisify(exec);
 @Injectable()
 export class InterviewService {
   private openai = new OpenAI({
@@ -130,6 +135,74 @@ Entrevistador:
   
     return response.choices[0].message?.content || 'No se pudo generar el resumen.';
   }
+
+async analyzeVideo(id: string): Promise<string> {
+  // 1. Buscar la entrevista
+  const interview = await this.prisma.interview.findUnique({
+    where: { id },
+  });
+
+  if (!interview || !interview.videoUrl) {
+    throw new Error('Entrevista o video no encontrado.');
+  }
+
+  const videoPath = join(__dirname, '..', '..', 'uploads', interview.videoUrl.split('/uploads/')[1]);
+  const audioPath = videoPath.replace(/\.[^/.]+$/, '.mp3'); // reemplaza extensión por .mp3
+
+  // 2. Extraer audio del video con ffmpeg
+  await execPromise(`ffmpeg -i "${videoPath}" -q:a 0 -map a "${audioPath}" -y`);
+
+  // 3. Enviar el audio a Whisper (transcripción)
+  const transcriptionResponse = await this.openai.audio.transcriptions.create({
+    model: 'whisper-1',
+    file: createReadStream(audioPath),
+    response_format: 'text',
+  });
+
+  const transcript = transcriptionResponse as string;  // La respuesta es directamente un string
+
+  if (!transcript) {
+    throw new Error('No se pudo transcribir el audio.');
+  }
+
+  // 4. Analizar la transcripción con GPT-4o
+  const analysisResponse = await this.openai.chat.completions.create({
+    model: 'gpt-4o',
+    messages: [
+      {
+        role: 'system',
+        content: `
+Eres un experto analista de comportamiento y emociones humanas.
+Tu tarea es analizar el siguiente texto (transcripción de un video de presentación laboral de un candidato).
+
+Debes detectar:
+- Tono emocional predominante.
+- Seguridad y confianza percibida.
+- Claridad y coherencia en la exposición.
+- Actitud general (positiva, neutral, negativa).
+
+Proporciona un resumen profesional en un único párrafo.
+          `.trim(),
+      },
+      {
+        role: 'user',
+        content: transcript,
+      },
+    ],
+    temperature: 0.5,
+  });
+
+  const analysisSummary = analysisResponse.choices[0].message?.content || 'No se pudo generar análisis.';
+
+  // 5. Guardar el análisis en la entrevista
+  await this.prisma.interview.update({
+    where: { id },
+    data: { analysisSummary },
+  });
+
+  // 6. Devolver el análisis
+  return analysisSummary;
+}
 
   async saveInterview(data: {
     candidate?: string;

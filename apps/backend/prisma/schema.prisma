@@ -19,6 +19,7 @@ model Interview {
   profileSummary  Json?    // 📋 Resumen general final de toda la entrevista
   reviewed      Boolean    @default(false)
   videoUrl      String?    // 👈 Nuevo campo para guardar la URL del video
+  analysisSummary String?  // 👈 NUEVO CAMPO para guardar el análisis de emociones del video
   jobEntryId    String?
   jobEntry      JobEntry? @relation(fields: [jobEntryId], references: [id])
 }

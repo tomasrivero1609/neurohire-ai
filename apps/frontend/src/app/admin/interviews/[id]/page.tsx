@@ -1,17 +1,7 @@
-'use client';
-
+'use client'
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  Bot,
-  User,
-  Mail,
-  Phone,
-  Reply,
-  ArrowLeft,
-  Briefcase,
-  Video,
-} from 'lucide-react';
+import { Bot, User, Mail, Phone, Reply, ArrowLeft, Briefcase, Video } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import toast from 'react-hot-toast';
@@ -35,13 +25,13 @@ export default function InterviewDetailPage() {
     jobEntry?: { name: string };
     reviewed?: boolean;
     videoUrl?: string;
+    analysisSummary?: string;
   } | null>(null);
 
   const [summary, setSummary] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'chat' | 'profile' | 'video'>('chat');
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL || '';
-  const uploadsUrl = process.env.NEXT_PUBLIC_UPLOADS_URL || '';
+  const [isAnalyzing, setIsAnalyzing] = useState(false);  // Estado de carga para el botón
 
   useEffect(() => {
     if (!id) return;
@@ -81,9 +71,7 @@ export default function InterviewDetailPage() {
         {msg.role === 'assistant' && <Bot className="w-5 h-5 mt-1 text-purple-400" />}
         <div
           className={`max-w-[80%] rounded-xl px-4 py-3 text-sm shadow-md whitespace-pre-wrap ${
-            msg.role === 'user'
-              ? 'bg-purple-600 text-white'
-              : 'bg-gray-800 text-gray-100'
+            msg.role === 'user' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-100'
           }`}
         >
           <ReactMarkdown>{msg.content}</ReactMarkdown>
@@ -92,6 +80,27 @@ export default function InterviewDetailPage() {
       </div>
     </div>
   );
+
+  const analyzeVideo = async () => {
+    setIsAnalyzing(true); // Activar el estado de carga
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/interview/${id}/analyze-video`, {
+        method: 'PATCH',
+      });
+      const data = await res.json();
+      if (data.analysisSummary) {
+        setInterview((prev) => prev ? { ...prev, analysisSummary: data.analysisSummary } : prev);
+        toast.success('Análisis generado con éxito');
+      } else {
+        toast.error('No se pudo generar el análisis');
+      }
+    } catch (err) {
+      toast.error('Error al generar el análisis');
+    } finally {
+      setIsAnalyzing(false); // Desactivar el estado de carga
+    }
+  };
 
   if (loading) {
     return <SkeletonLoader />;
@@ -209,22 +218,48 @@ export default function InterviewDetailPage() {
           </div>
         )}
         {tab === 'video' && (
-          <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-700 flex justify-center">
-            {interview.videoUrl ? (
-              <div className="max-w-3xs w-full bg-zinc-800 rounded-2xl p-2 shadow-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Columna del video */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold text-purple-300">🎥 Video de presentación</h2>
+              {interview.videoUrl ? (
                 <video
                   controls
-                  src={`${uploadsUrl}${interview.videoUrl}`}
-                  className="rounded-xl w-full"
-                  style={{ height: 'auto' }}
+                  src={`${process.env.NEXT_PUBLIC_UPLOADS_URL}${interview.videoUrl}`}
+                  className="rounded-xl max-w-full mx-auto shadow-lg"
+                  style={{ height: 'auto', maxHeight: '600px', objectFit: 'contain' }}
                 />
-              </div>
-            ) : (
-              <p className="text-gray-400">No se subió un video de presentación.</p>
-            )}
+              ) : (
+                <p className="text-gray-400">No se subió un video de presentación.</p>
+              )}
+            </div>
+
+            {/* Columna de análisis emocional */}
+            <aside className="bg-zinc-900 p-6 rounded-xl border border-zinc-700 space-y-4">
+              <h2 className="text-xl font-semibold text-purple-300">🧠 Análisis Emocional</h2>
+              {interview.analysisSummary ? (
+                <p className="text-gray-300">{interview.analysisSummary}</p>
+              ) : (
+                <p className="text-gray-400">El análisis emocional no está disponible aún.</p>
+              )}
+
+              {/* Botón de análisis */}
+              {interview.videoUrl && !interview.analysisSummary && (
+                <div className="mt-4">
+                  <button
+                    onClick={analyzeVideo}
+                    className={`bg-purple-600 text-white px-4 py-2 rounded-xl hover:bg-purple-700 ${isAnalyzing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    disabled={isAnalyzing}
+                  >
+                    {isAnalyzing ? 'Generando análisis...' : 'Analizar Video'}
+                  </button>
+                </div>
+              )}
+            </aside>
           </div>
         )}
       </div>
+
     </main>
   );
 }
