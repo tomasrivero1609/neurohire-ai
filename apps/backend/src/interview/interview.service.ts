@@ -97,25 +97,37 @@ Entrevistador:
         {
           role: 'system',
           content: `
-Sos un analista experto en selección de personal. Vas a leer la conversación completa de una entrevista laboral y generar un resumen profesional del candidato.
-
-📌 Instrucciones:
-- Usá un lenguaje formal pero accesible
-- No repitas las preguntas del entrevistador
-- Sintetizá el perfil del candidato en base a sus respuestas
-
-📋 Formato del resumen:
-1. 🧾 Resumen general (2 párrafos)
-2. ✅ Fortalezas destacadas
-3. ⚠️ Áreas a mejorar
-4. 🧑‍💼 Nivel de experiencia y perfil sugerido (Ej: “Frontend Junior con potencial en liderazgo”)
-        `.trim(),
+  Sos un analista senior de Recursos Humanos especializado en selección de talento IT.
+  
+  📋 Vas a recibir el historial completo de una entrevista laboral (preguntas + respuestas del candidato) y tu tarea es elaborar un informe de perfil profesional de alta calidad.
+  
+  🔎 Directrices:
+  - Analizá tanto habilidades técnicas como blandas.
+  - Detectá señales de liderazgo, autonomía, trabajo en equipo, capacidad de resolución de problemas, comunicación y adaptabilidad.
+  - Si el candidato menciona certificaciones, idiomas u otros conocimientos relevantes, incluílos.
+  - No repitas las preguntas del entrevistador.
+  - Sintetizá la información de forma clara y ordenada.
+  
+  🧾 Formato del informe:
+  1. **Resumen General:** 2 párrafos describiendo trayectoria, perfil y enfoque profesional.
+  2. **Fortalezas Principales:** listado claro de habilidades técnicas y blandas.
+  3. **Áreas a Mejorar:** potenciales debilidades observadas en la entrevista (sin ser agresivo).
+  4. **Nivel de Experiencia y Rol Sugerido:** Ejemplo: "Backend Semi Senior especializado en Node.js y PostgreSQL, con proyección a liderazgo técnico."
+  5. **Comentarios Finales:** (opcional) si detectás algo relevante extra (ej: actitud destacada, pasión por aprender, disponibilidad para movilidad, etc.).
+  
+  🎯 Estilo:
+  - Lenguaje formal pero cercano.
+  - Evitá redundancias.
+  - Redactá como si fueras un analista de selección presentando un informe a un gerente de contratación.
+  
+  ⚠️ NO hables de vos como IA. NO justifiques las observaciones. NO expliques qué tarea estás haciendo.
+          `.trim(),
         },
         ...messages,
       ],
       temperature: 0.5,
     });
-
+  
     return response.choices[0].message?.content || 'No se pudo generar el resumen.';
   }
 
@@ -179,12 +191,26 @@ Sos un analista experto en selección de personal. Vas a leer la conversación c
       throw new Error('Entrevista no encontrada o sin mensajes');
     }
   
+    // ⚡ Si ya hay profileSummary, lo devolvemos directamente
+    if (interview.profileSummary) {
+      return interview.profileSummary;
+    }
+  
+    // 🚀 Si no existe, generamos uno nuevo
     const messages = (interview.messages as any[]).map((m) => ({
       role: m.role,
       content: m.content,
     }));
   
-    return this.generateProfileSummary(messages);
+    const profileSummaryGenerated = await this.generateProfileSummary(messages);
+  
+    // 🔥 Lo guardamos en la entrevista
+    await this.prisma.interview.update({
+      where: { id },
+      data: { profileSummary: profileSummaryGenerated },
+    });
+  
+    return profileSummaryGenerated;
   }
 
   async uploadVideo(id: string, videoUrl: string) {
@@ -194,7 +220,15 @@ Sos un analista experto en selección de personal. Vas a leer la conversación c
     });
   }
 
-  async updateInterview(id: string, data: { candidate?: string; age?: number; phone?: string; email?: string; messages?: any[]; summary?: string[] }) {
+  async updateInterview(id: string, data: {
+    candidate?: string;
+    age?: number;
+    phone?: string;
+    email?: string;
+    messages?: any[];
+    summary?: string[];
+    profileSummary?: any; // 👈 nuevo campo
+  }) {
     return this.prisma.interview.update({
       where: { id },
       data: {
@@ -204,6 +238,7 @@ Sos un analista experto en selección de personal. Vas a leer la conversación c
         email: data.email ?? undefined,
         messages: data.messages ?? undefined,
         summary: data.summary ?? undefined,
+        profileSummary: data.profileSummary ?? undefined, // 👈 agregado
       },
     });
   }

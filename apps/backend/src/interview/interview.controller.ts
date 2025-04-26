@@ -15,15 +15,25 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import * as path from 'path';
 
-// Configuración de multer para guardar en /uploads
 const storage = diskStorage({
   destination: './uploads',
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname);
-    const name = `${Date.now()}-${file.originalname.replace(/\s/g, '')}`;
-    cb(null, name);
+
+    // 🔥 Normalizar nombre
+    const baseName = path.basename(file.originalname, ext)
+      .normalize('NFD') // Descompone los acentos
+      .replace(/[\u0300-\u036f]/g, '') // Elimina acentos
+      .replace(/\s+/g, '-') // Reemplaza espacios por guiones
+      .replace(/[^a-zA-Z0-9.-]/g, ''); // Elimina caracteres raros
+
+    const timestamp = Date.now();
+    const cleanName = `${timestamp}-${baseName}${ext}`;
+
+    cb(null, cleanName);
   },
 });
+
 
 @Controller('interview')
 export class InterviewController {
@@ -59,7 +69,15 @@ export class InterviewController {
   @Patch(':id')
   async update(
     @Param('id') id: string,
-    @Body() body: { candidate?: string; age?: number; phone?: string; email?: string; messages?: any[]; summary?: string[] }
+    @Body() body: { 
+      candidate?: string;
+      age?: number;
+      phone?: string;
+      email?: string;
+      messages?: any[];
+      summary?: string[];
+      profileSummary?: any; // 👈 agregamos profileSummary
+    }
   ) {
     return this.interviewService.updateInterview(id, body);
   }
@@ -71,8 +89,26 @@ export class InterviewController {
 
   @Get(':id/summary')
   async getSummary(@Param('id') id: string) {
-    const summary = await this.interviewService.getProfileSummary(id);
-    return { summary };
+    const interview = await this.interviewService.getById(id);
+  
+    if (!interview) {
+      return { summary: 'Entrevista no encontrada.' };
+    }
+  
+    if (interview.profileSummary) {
+      // Si ya existe, la devolvemos directamente
+      return { summary: interview.profileSummary };
+    }
+  
+    // Si no existe, la generamos
+    const generatedSummary = await this.interviewService.getProfileSummary(interview.id);
+  
+    // Guardamos el resumen generado en la entrevista
+    await this.interviewService.updateInterview(interview.id, {
+      profileSummary: generatedSummary,
+    });
+  
+    return { summary: generatedSummary };
   }
   @Post('start')
   async startInterview(@Body() body: { jobEntryId: string }) {

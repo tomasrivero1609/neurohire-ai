@@ -16,6 +16,7 @@ model Interview {
   email         String?
   messages      Json
   summary       Json?
+  profileSummary  Json?    // 📋 Resumen general final de toda la entrevista
   reviewed      Boolean    @default(false)
   videoUrl      String?    // 👈 Nuevo campo para guardar la URL del video
   jobEntryId    String?
