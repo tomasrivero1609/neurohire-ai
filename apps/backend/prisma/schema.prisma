@@ -17,6 +17,7 @@ model Interview {
   messages      Json
   summary       Json?
   reviewed      Boolean    @default(false)
+  videoUrl      String?    // 👈 Nuevo campo para guardar la URL del video
   jobEntryId    String?
   jobEntry      JobEntry? @relation(fields: [jobEntryId], references: [id])
 }

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { InterviewService } from './interview.service';
 import { ChatCompletionMessageParam } from 'openai/resources/chat';
+import { Express } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import * as path from 'path';
@@ -55,6 +56,13 @@ export class InterviewController {
   async findOne(@Param('id') id: string) {
     return this.interviewService.getById(id);
   }
+  @Patch(':id')
+  async update(
+    @Param('id') id: string,
+    @Body() body: { candidate?: string; age?: number; phone?: string; email?: string; messages?: any[]; summary?: string[] }
+  ) {
+    return this.interviewService.updateInterview(id, body);
+  }
 
   @Patch(':id/review')
   async markAsReviewed(@Param('id') id: string) {
@@ -66,4 +74,19 @@ export class InterviewController {
     const summary = await this.interviewService.getProfileSummary(id);
     return { summary };
   }
+  @Post('start')
+  async startInterview(@Body() body: { jobEntryId: string }) {
+    return this.interviewService.startInterview(body.jobEntryId);
+  }
+
+  @Patch(':id/upload-video')
+  @UseInterceptors(FileInterceptor('video', { storage }))
+  async uploadVideo(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    const videoUrl = `/uploads/${file.filename}`;
+    return this.interviewService.uploadVideo(id, videoUrl);
+  }
+  
 }

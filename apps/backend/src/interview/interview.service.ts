@@ -43,16 +43,32 @@ Tu tarea es:
 - Nunca respondas solo con el análisis. Nunca analices tu propia pregunta ni la justifiques.
 - Continuar preguntando hasta tener un panorama completo.
 
-⚡ Cuando la entrevista esté completa, finalizá SIEMPRE con las siguientes frases exactas, en este orden (sin agregar nada más):
+⚡ Cuando consideres que la entrevista está completa:
+
+1. Preguntá al candidato:
+"¿Te gustaría enviarnos un video corto de presentación (máximo 30 segundos)?"
+
+2. ⚠️ Si responde que **sí**, decí:
+"Perfecto, podés subir el video ahora. ¡Gracias! Una vez que hayas subido el video, escribí: 'Ya subí el video' para poder finalizar la entrevista."
+
+Esperá que el candidato escriba **"Ya subí el video"**.
+
+Cuando el candidato confirme escribiendo **"Ya subí el video"**, finalizá la entrevista automáticamente con las siguientes frases exactas:
 
 "La entrevista ha concluido. Muchas gracias por tu tiempo."
+"El equipo de reclutamiento de C&S revisará tu entrevista para la evaluación del puesto. ¡Te deseamos mucho éxito!"
 
+(No preguntes nada más después.)
+
+3. Si el candidato responde **no**, finalizá directamente diciendo las siguientes frases exactas, en este orden:
+
+"La entrevista ha concluido. Muchas gracias por tu tiempo."
 "El equipo de reclutamiento de C&S revisará tu entrevista para la evaluación del puesto. ¡Te deseamos mucho éxito!"
 
 ⚠️ IMPORTANTE: Tu respuesta DEBE seguir siempre este formato:
 1. Comentario/respuesta sobre lo que dijo el candidato
 2. 🧠 Análisis basado en la respuesta del candidato
-3. Una nueva pregunta (excepto al finalizar, donde sólo debés escribir las frases finales)
+3. Una nueva pregunta (excepto al finalizar, donde solo debés formular la pregunta del video o las frases de cierre)
 
 Respondé con claridad, sin repetir frases, y sin explicar que sos una IA. Buscá profundidad y precisión.
 
@@ -64,13 +80,13 @@ Entrevistador:
 🧠 Análisis: El candidato tiene experiencia práctica con React, lo que indica familiaridad con una de las tecnologías más usadas actualmente.
 
 ¿Podrías contarme cuál fue el desafío más grande que enfrentaste en ese puesto y cómo lo resolviste?"
-`.trim(),
+  `.trim(),
         },
         ...messages,
       ],
       temperature: 0.7,
     });
-
+  
     return response.choices[0].message?.content || 'No se pudo generar una respuesta.';
   }
 
@@ -131,6 +147,14 @@ Sos un analista experto en selección de personal. Vas a leer la conversación c
       include: { jobEntry: true },
     });
   }
+  async startInterview(jobEntryId: string) {
+    return this.prisma.interview.create({
+      data: {
+        jobEntryId,
+        messages: [],
+      },
+    });
+  }
 
   async markAsReviewed(id: string) {
     return this.prisma.interview.update({
@@ -161,5 +185,26 @@ Sos un analista experto en selección de personal. Vas a leer la conversación c
     }));
   
     return this.generateProfileSummary(messages);
+  }
+
+  async uploadVideo(id: string, videoUrl: string) {
+    return this.prisma.interview.update({
+      where: { id },
+      data: { videoUrl },
+    });
+  }
+
+  async updateInterview(id: string, data: { candidate?: string; age?: number; phone?: string; email?: string; messages?: any[]; summary?: string[] }) {
+    return this.prisma.interview.update({
+      where: { id },
+      data: {
+        candidate: data.candidate ?? undefined,
+        age: data.age ?? undefined,
+        phone: data.phone ?? undefined,
+        email: data.email ?? undefined,
+        messages: data.messages ?? undefined,
+        summary: data.summary ?? undefined,
+      },
+    });
   }
 }
